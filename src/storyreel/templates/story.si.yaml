@@ -1,0 +1,35 @@
+# storyreel story file. Every setting is explained here:
+# https://github.com/Thinuda-GIT/storyreel#the-story-file
+title: "ප්‍රදීපාගාර භාරකරු"
+resolution: 1080x1920   # width x height; 1080x1920 is 9:16 for Shorts, TikTok and Reels
+fps: 30
+# font: fonts/MyFont.ttf          # any .ttf or .otf; the built-in font covers English and Sinhala
+# voiceover: audio/voice.wav      # optional; without durations, scenes follow the pauses in it
+# music: audio/music.mp3          # optional; it gets quieter while the voice speaks
+music_volume: 0.15
+transition: 0.5                   # crossfade between scenes, in seconds (0 for hard cuts)
+captions:
+  mode: words                     # words (highlight each word) | lines | none
+  size: 72
+  color: "#FFFFFF"
+  highlight: "#FFD400"
+  position: lower                 # lower | middle | upper
+scenes:
+  - image: img/01.png
+    text: "සෑම රාත්‍රියකම, මහලු භාරකරු පඩි සියයක් නැග පහන දැල්වූවා."
+    duration: 4.5
+    motion: zoom_in               # zoom_in | zoom_out | pan_left | pan_right | pan_up | pan_down | none
+  - image: img/02.png
+    text: "එක් කුණාටු සහිත රාත්‍රියක, පහන නිවී ගියා."
+    duration: 3.5
+    motion: pan_left
+  - image: img/03.png
+    text: "උදේ වන විට, සියලු බෝට්ටු වරායේ ආරක්ෂිතව තිබුණා."
+    duration: 4
+    motion: zoom_out
+outro:
+  text: "දෙවන කොටස සඳහා Follow කරන්න"
+  duration: 2
+meta:
+  description: "ප්‍රදීපාගාර භාරකරුවෙකු සහ කුණාටු සහිත රාත්‍රියක් ගැන කෙටි කතාවක්."
+  hashtags: [shorts, sinhala, කතා]
