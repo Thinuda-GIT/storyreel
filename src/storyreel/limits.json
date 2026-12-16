@@ -1,0 +1,41 @@
+{
+  "last_checked": "2026-12-16",
+  "about": "Upload text limits per platform. Platforms change these; edit this file or pass your own with --limits. 'count' is how the platform counts: chars (letters as you see them, i.e. code points), utf16 (UTF-16 units) or bytes (UTF-8 bytes, so Sinhala and Tamil letters count about 3 each).",
+  "platforms": [
+    {
+      "key": "youtube",
+      "name": "YouTube Shorts",
+      "title_max": 100,
+      "title_visible": 70,
+      "text_max": 5000,
+      "count": "bytes",
+      "hashtags_max": 60,
+      "note": "With more than 60 hashtags YouTube ignores all of them. Up to 3 can show above the title."
+    },
+    {
+      "key": "tiktok",
+      "name": "TikTok",
+      "text_max": 2200,
+      "text_visible": 80,
+      "count": "utf16",
+      "note": "Some versions of the app allow 4,000 characters; 2,200 works everywhere."
+    },
+    {
+      "key": "instagram",
+      "name": "Instagram Reels",
+      "text_max": 2200,
+      "text_visible": 125,
+      "count": "chars",
+      "hashtags_max": 5,
+      "note": "Instagram lowered the limit from 30 hashtags to 5 per post in December 2025."
+    },
+    {
+      "key": "facebook",
+      "name": "Facebook Reels",
+      "text_max": 2200,
+      "text_visible": 125,
+      "count": "chars",
+      "note": "Meta publishes no limit for Reels descriptions; 2,200 is a safe size."
+    }
+  ]
+}
