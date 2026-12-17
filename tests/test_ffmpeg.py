@@ -18,8 +18,11 @@ def test_parse_version() -> None:
     assert ffmpeg.parse_version("ffmpeg version N-112345-gabc") is None
 
 
-def test_install_hint_names_a_command() -> None:
-    assert "ffmpeg" in ffmpeg.install_hint()
+@pytest.mark.parametrize("platform", ["linux", "darwin", "win32", "freebsd14"])
+def test_install_hint_names_a_command(monkeypatch: pytest.MonkeyPatch, platform: str) -> None:
+    monkeypatch.setattr(ffmpeg.sys, "platform", platform)
+    # The Windows package is called "Gyan.FFmpeg", so compare without case.
+    assert "ffmpeg" in ffmpeg.install_hint().lower()
 
 
 def test_override_that_does_not_exist(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
