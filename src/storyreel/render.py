@@ -189,8 +189,6 @@ def render(
                 f"Warning: the voice-over lasts {voice:.1f} s but the scenes add up to {scenes_end:.1f} s, "
                 "so the end of the voice will be cut. Run 'storyreel timing --write' to fit the scenes to it."
             )
-    if not captions.has_raqm():
-        echo("Warning: " + captions.RAQM_WARNING)
 
     work = Path(tempfile.mkdtemp(prefix="storyreel-"))
     clip_weight = (total_frames + fade * (len(plan) - 1)) * 0.4

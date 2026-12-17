@@ -26,6 +26,8 @@ dependencies = [
   "pydantic>=2.6",
   "Pillow>=10.1",
   "ruamel.yaml>=0.18",
+  "uharfbuzz>=0.45",
+  "freetype-py>=2.4",
 ]
 
 [project.optional-dependencies]
@@ -67,3 +69,7 @@ python_version = "3.10"
 [[tool.mypy.overrides]]
 module = ["ruamel.*"]
 follow_untyped_imports = true
+
+[[tool.mypy.overrides]]
+module = ["freetype", "uharfbuzz"]
+ignore_missing_imports = true

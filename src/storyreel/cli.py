@@ -16,7 +16,7 @@ from rich.markup import escape
 from rich.progress import BarColumn, Progress, TaskProgressColumn, TextColumn, TimeElapsedColumn
 from rich.table import Table
 
-from . import __version__, captions, config, ffmpeg, meta, render, sample, timing
+from . import __version__, captions, config, ffmpeg, meta, render, sample, text, timing
 from .config import StoryError
 
 app = typer.Typer(
@@ -156,8 +156,8 @@ def timing_cmd(
     found = timing.from_voiceover(tools, voice, texts, noise, min_silence)
     table = Table("Scene", "Starts", "Lasts", "Text")
     start = 0.0
-    for i, (d, text) in enumerate(zip(found, texts, strict=True), start=1):
-        short = text if len(text) <= 40 else text[:39] + "\u2026"
+    for i, (d, said) in enumerate(zip(found, texts, strict=True), start=1):
+        short = said if len(said) <= 40 else said[:39] + "\u2026"
         table.add_row(str(i), f"{start:6.2f} s", f"{d:5.2f} s", short)
         start += d
     out.print(table)
@@ -221,7 +221,7 @@ def meta_cmd(
 
 @app.command()
 def doctor() -> None:
-    """Check that ffmpeg, Pillow and the fonts are ready."""
+    """Check that ffmpeg, the text libraries and the font are ready."""
     ok = True
     out.print(f"storyreel  {__version__} on Python {platform.python_version()} ({sys.platform})")
     try:
@@ -232,11 +232,12 @@ def doctor() -> None:
     except ffmpeg.FFmpegMissing as e:
         ok = False
         out.print(f"ffmpeg     missing. {e}")
-    raqm = captions.has_raqm()
-    out.print(f"Pillow     {pillow_version}, complex scripts (raqm): {'yes' if raqm else 'NO'}")
-    if not raqm:
+    out.print(f"Pillow     {pillow_version}")
+    joins = text.joins_letters(str(config.bundled_font()))
+    out.print(f"Text       {text.versions()}, Sinhala letters join: {'yes' if joins else 'NO'}")
+    if not joins:
         ok = False
-        out.print(f"           {captions.RAQM_WARNING}")
+        out.print("           Reinstall storyreel to repair its text libraries.")
     out.print(f"Font       {config.bundled_font()}")
     out.print("Everything is ready." if ok else "Fix the problems above, then run storyreel doctor again.")
     if not ok:

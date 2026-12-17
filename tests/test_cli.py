@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from storyreel import __version__
+from storyreel import __version__, text
 from storyreel.cli import app
 
 from .conftest import needs_ffmpeg, write_story
@@ -81,6 +81,15 @@ def test_doctor(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("STORYREEL_FFMPEG", raising=False)
     result = runner.invoke(app, ["doctor"])
     assert result.exit_code == 0 and "Everything is ready." in result.stdout
+    assert "Sinhala letters join: yes" in result.stdout
+
+
+@needs_ffmpeg
+def test_doctor_reports_broken_text_libraries(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("STORYREEL_FFMPEG", raising=False)
+    monkeypatch.setattr(text, "joins_letters", lambda path: False)
+    result = runner.invoke(app, ["doctor"])
+    assert result.exit_code == 1 and "Reinstall storyreel" in result.stdout
 
 
 @needs_ffmpeg

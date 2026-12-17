@@ -3,9 +3,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
-from storyreel import captions
+from storyreel import captions, text
 from storyreel.captions import Page, Segment
 from storyreel.config import Captions, bundled_font
 
@@ -92,13 +92,37 @@ def test_highlighted_word_uses_the_highlight_colour(renderer: captions.Renderer)
 
 
 def test_sinhala_is_shaped(renderer: captions.Renderer) -> None:
-    if not captions.has_raqm():
-        pytest.skip("Pillow without raqm")
     # With shaping, the conjunct "ශ්‍රී" is narrower than its letters drawn one by one.
     word = "\u0dc1\u0dca\u200d\u0dbb\u0dd3"
     whole = renderer.measure(word)
     parts = sum(renderer.measure(ch) for ch in word)
     assert whole < parts
+
+
+def test_paint_keeps_the_colour_at_soft_edges() -> None:
+    mask = Image.new("L", (3, 1), 0)
+    mask.putpixel((1, 0), 128)
+    mask.putpixel((2, 0), 255)
+    layer = captions._paint(mask, (250, 200, 10, 128))
+    assert [layer.getpixel((x, 0)) for x in range(3)] == [(250, 200, 10, 0), (250, 200, 10, 64), (250, 200, 10, 128)]
+
+
+def test_no_outline() -> None:
+    r = captions.Renderer(Captions(outline=0), bundled_font(), 540, 960)
+    im = r.draw(Page((("Hi",),), 0, 1))
+    assert im.getchannel("R").getextrema()[1] == 255
+
+
+def test_captions_do_not_use_pillow_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Pillow joins Sinhala letters only with libraqm and FriBiDi, which its Windows and macOS wheels lack.
+    def refuse(*args: object, **kwargs: object) -> None:
+        raise AssertionError("Pillow's text drawing was used")
+
+    monkeypatch.setattr(ImageFont, "truetype", refuse)
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", refuse)
+    text.load_font.cache_clear()
+    r = captions.Renderer(Captions(), bundled_font(), 540, 960)
+    assert r.draw(Page(((text.SINHALA_SAMPLE, "Hi"),), 0, 1), highlight=0).getbbox()
 
 
 def test_render_frames_and_concat_list(tmp_path: Path, renderer: captions.Renderer) -> None:

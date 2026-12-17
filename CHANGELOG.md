@@ -11,7 +11,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `storyreel init`, `render`, `preview`, `timing`, `captions`, `meta` and `doctor` commands.
 - `story.yaml` with scenes, captions, voice-over, music, outro and upload text, checked with line numbers on mistakes.
 - Smooth, eased zoom and pan moves using ffmpeg's `perspective` filter, and crossfades between scenes.
-- Word-by-word and line captions drawn with Pillow and libraqm, kept inside the platforms' safe area. Built-in Noto Sans Sinhala Bold font.
+- Word-by-word and line captions, kept inside the platforms' safe area. Text is shaped with HarfBuzz and drawn with FreeType, so Sinhala and Tamil letters join on Windows, macOS and Linux with nothing extra to install. Built-in Noto Sans Sinhala Bold font.
 - Scene lengths from the pauses in a voice-over, saved back into the story file with comments kept.
 - Music ducked under the voice and the mix levelled to -14 LUFS.
 - SRT and WebVTT export.

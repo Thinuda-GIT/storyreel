@@ -1,7 +1,7 @@
 """Caption layout, timing, pictures and subtitle files.
 
-Text is laid out with Pillow. With libraqm (included in Pillow's wheels) complex scripts such
-as Sinhala and Tamil are shaped correctly; without it storyreel warns.
+Text is shaped with HarfBuzz and drawn with FreeType (see :mod:`storyreel.text`), so complex
+scripts such as Sinhala and Tamil come out right on every system.
 """
 
 from __future__ import annotations
@@ -9,13 +9,13 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from functools import lru_cache
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, features
+from PIL import Image, ImageChops, ImageFilter
 
 from .config import Captions
 from .ffmpeg import concat_path
+from .text import load_font
 
 #: Parts of a vertical video that the platforms cover with their buttons and titles.
 SAFE_TOP = 0.12
@@ -49,24 +49,6 @@ class Page:
     def text(self) -> str:
         """The page as plain text, one line per caption line."""
         return "\n".join(" ".join(line) for line in self.lines)
-
-
-def has_raqm() -> bool:
-    """Whether Pillow can shape complex scripts."""
-    return bool(features.check("raqm"))
-
-
-RAQM_WARNING = (
-    "Pillow on this computer cannot shape complex scripts (libraqm is missing), so Sinhala or "
-    "Tamil captions may show broken letters. Reinstall Pillow from PyPI: pip install --force-reinstall pillow"
-)
-
-
-@lru_cache(maxsize=16)
-def load_font(path: str, size: int) -> ImageFont.FreeTypeFont:
-    """A font at a pixel size, using complex text layout when available."""
-    engine = ImageFont.Layout.RAQM if has_raqm() else ImageFont.Layout.BASIC
-    return ImageFont.truetype(path, size, layout_engine=engine)
 
 
 def wrap(words: Sequence[str], measure: Measure, max_width: float) -> list[list[str]]:
@@ -163,11 +145,11 @@ class Renderer:
 
     def measure(self, text: str) -> float:
         """Width of text in pixels."""
-        return float(self.font.getlength(text))
+        return self.font.length(text)
 
     def measure_outro(self, text: str) -> float:
         """Width of outro text in pixels."""
-        return float(self.outro_font.getlength(text))
+        return self.outro_font.length(text)
 
     def _block_top(self, block_height: float, outro: bool) -> float:
         if outro or self.style.position == "middle":
@@ -179,39 +161,49 @@ class Renderer:
     def draw(self, page: Page, highlight: int | None = None) -> Image.Image:
         """The page as an RGBA picture. ``highlight`` is the index of the word being spoken."""
         font = self.outro_font if page.outro else self.font
-        ascent, descent = font.getmetrics()
-        line_height = (ascent + descent) * 1.12
+        line_height = (font.ascent + font.descent) * 1.12
         top = self._block_top(line_height * len(page.lines), page.outro)
-        color = _rgba(self.style.color)
-        accent = _rgba(self.style.highlight)
+        size = (self.width, self.height)
 
-        text_layer = Image.new("RGBA", (self.width, self.height), (0, 0, 0, 0))
-        shadow = Image.new("L", (self.width, self.height), 0)
-        d_text = ImageDraw.Draw(text_layer)
-        d_shadow = ImageDraw.Draw(shadow)
-        offset = max(1, round(self.size * 0.06))
+        # Masks for the letters, the highlighted word and the outline around both.
+        letters = Image.new("L", size, 0)
+        lit = Image.new("L", size, 0)
+        outline = Image.new("L", size, 0)
         index = 0
         for row, words in enumerate(page.lines):
             y = top + row * line_height
-            line_width = font.getlength(" ".join(words))
-            x0 = (self.width - line_width) / 2
+            x0 = (self.width - font.length(" ".join(words))) / 2
             for i, word in enumerate(words):
-                x = x0 + (font.getlength(" ".join(words[:i]) + " ") if i else 0)
-                fill = accent if highlight is not None and index == highlight else color
-                d_shadow.text((x, y + offset), word, font=font, fill=170, stroke_width=self.outline)
-                d_text.text(
-                    (x, y),
-                    word,
-                    font=font,
-                    fill=fill,
-                    stroke_width=self.outline,
-                    stroke_fill=(0, 0, 0, 255),
-                )
+                x = x0 + (font.length(" ".join(words[:i]) + " ") if i else 0)
+                target = lit if highlight is not None and index == highlight else letters
+                font.draw(target, (x, y), word)
+                if self.outline:
+                    font.draw(outline, (x, y), word, stroke=self.outline)
                 index += 1
+        outline = ImageChops.lighter(outline, ImageChops.lighter(letters, lit))
+
+        text = Image.new("RGBA", size, (0, 0, 0, 0))
+        if self.outline:
+            text = Image.composite(Image.new("RGBA", size, (0, 0, 0, 255)), text, outline)
+        for mask, colour in ((letters, self.style.color), (lit, self.style.highlight)):
+            if mask.getbbox():
+                text = Image.alpha_composite(text, _paint(mask, _rgba(colour)))
+
+        offset = max(1, round(self.size * 0.06))
+        shadow = Image.new("L", size, 0)
+        shadow.paste(outline.point(lambda v: v * 170 // 255), (0, offset))
         shadow = shadow.filter(ImageFilter.GaussianBlur(max(1, self.size * 0.08)))
-        out = Image.new("RGBA", (self.width, self.height), (0, 0, 0, 0))
+        out = Image.new("RGBA", size, (0, 0, 0, 0))
         out.putalpha(shadow)
-        return Image.alpha_composite(out, text_layer)
+        return Image.alpha_composite(out, text)
+
+
+def _paint(mask: Image.Image, colour: tuple[int, int, int, int]) -> Image.Image:
+    """A layer of one colour, shown where ``mask`` is set."""
+    layer = Image.new("RGBA", mask.size, (*colour[:3], 0))
+    alpha = colour[3]
+    layer.putalpha(mask if alpha == 255 else mask.point(lambda v: v * alpha // 255))
+    return layer
 
 
 @dataclass(frozen=True)

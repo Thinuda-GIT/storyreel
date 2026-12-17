@@ -48,7 +48,7 @@ storyreel preview
 storyreel render
 ```
 
-`preview` makes a half-size draft (`preview.mp4`) in a few seconds, and `render` makes the finished 1080x1920 video (`video.mp4`). Use `storyreel init my-video --lang si` for the example in Sinhala. `storyreel doctor` checks that ffmpeg, Pillow and the fonts are ready.
+`preview` makes a half-size draft (`preview.mp4`) in a few seconds, and `render` makes the finished 1080x1920 video (`video.mp4`). Use `storyreel init my-video --lang si` for the example in Sinhala. `storyreel doctor` checks that ffmpeg and the text libraries are ready.
 
 ## Usage
 
@@ -158,14 +158,14 @@ These were last checked on 16 December 2026. Platforms change them, so the file 
       │
       ├─ each picture ──► ffmpeg perspective (eased move) ──► scene clip
       │
-      ├─ each caption ──► Pillow + libraqm (shaping) ──► transparent PNGs
+      ├─ each caption ──► HarfBuzz (shaping) + FreeType ──► transparent PNGs
       │
       └─ ffmpeg: crossfade the clips, overlay the captions,
                  mix voice and music (ducked with sidechaincompress), loudnorm to -14 LUFS
                  ──► video.mp4 (H.264 High, AAC, +faststart)
 ```
 
-- Captions are drawn by Pillow with libraqm, which shapes complex scripts. Pillow's wheels from PyPI include it; `storyreel doctor` tells you if yours does not.
+- Caption text is shaped by HarfBuzz and drawn by FreeType. Both are installed with storyreel on Windows, macOS and Linux, so Sinhala and Tamil letters join correctly with nothing else to install. (Pillow can only do this with extra system libraries that its Windows and macOS builds lack.)
 - Each scene's clip is one picture moved with ffmpeg's `perspective` filter, which samples between pixels. The common `zoompan` approach rounds to whole pixels, which makes slow moves wobble.
 - The crossfade into a scene starts exactly when its narration starts, so captions and pictures stay in step with the voice.
 
@@ -177,7 +177,7 @@ These were last checked on 16 December 2026. Platforms change them, so the file 
 Install it (see Quick start) and open a new terminal. If it is installed somewhere unusual, set `STORYREEL_FFMPEG` and `STORYREEL_FFPROBE` to the full paths.
 
 **Sinhala or Tamil letters look broken.**
-Run `storyreel doctor`. If it says complex scripts: NO, run `pipx reinstall storyreel` (or `pip install --force-reinstall pillow`). For Tamil, set `font:` to a Tamil font such as Noto Sans Tamil. This is how the built-in font draws Sinhala:
+Run `storyreel doctor`. If it says Sinhala letters join: NO, run `pipx reinstall storyreel`. For Tamil, set `font:` to a Tamil font such as Noto Sans Tamil, because the built-in font has only Sinhala and English letters. This is how the built-in font draws Sinhala:
 
 ![A Sinhala caption with joined letters, the highlighted word in yellow](docs/sinhala-caption.png)
 
@@ -203,4 +203,4 @@ Bug reports, example stories and pull requests are welcome. See [CONTRIBUTING.md
 
 ## License and credits
 
-storyreel is [MIT](LICENSE) licensed. The built-in font is [Noto Sans Sinhala](https://github.com/notofonts/sinhala) Bold by the Noto Project Authors, under the [SIL Open Font License 1.1](src/storyreel/fonts/OFL.txt). Video work is done by [ffmpeg](https://ffmpeg.org/), and text by [Pillow](https://python-pillow.org/) with [libraqm](https://github.com/HOST-Oman/libraqm).
+storyreel is [MIT](LICENSE) licensed. The built-in font is [Noto Sans Sinhala](https://github.com/notofonts/sinhala) Bold by the Noto Project Authors, under the [SIL Open Font License 1.1](src/storyreel/fonts/OFL.txt). Video work is done by [ffmpeg](https://ffmpeg.org/), text by [HarfBuzz](https://harfbuzz.github.io/) and [FreeType](https://freetype.org/) (through [uharfbuzz](https://github.com/harfbuzz/uharfbuzz) and [freetype-py](https://github.com/rougier/freetype-py)), and pictures by [Pillow](https://python-pillow.org/).
