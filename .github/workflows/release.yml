@@ -22,7 +22,11 @@ jobs:
           v="${GITHUB_REF_NAME#v}"
           grep -q "^version = \"$v\"" pyproject.toml
           grep -q "__version__ = \"$v\"" src/storyreel/__init__.py
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Install ffmpeg
+        # One of the runner's extra package sources can fail to update; the Ubuntu ones are enough.
+        run: |
+          sudo apt-get update || true
+          sudo apt-get install -y --no-install-recommends ffmpeg
       - run: python -m pip install -e ".[dev]" build
       - run: python -m pytest
       - run: python -m build
